@@ -1,0 +1,364 @@
+<!DOCTYPE html>
+<html lang="th" data-theme="light">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="SOS Connect — แอปแจ้งเหตุฉุกเฉิน ค้นหาโรงพยาบาลใกล้เคียง พร้อมคู่มือปฐมพยาบาลเบื้องต้น และบัตรประจำตัวฉุกเฉิน">
+    <title>SOS Connect</title>
+    <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@300;400;600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <link rel="stylesheet" href="css/style.css">
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+</head>
+<body>
+
+    <!-- แถบหัวเว็บหลัก (Top Header) -->
+    <header>
+        <div class="header-logo">
+            <span class="logo-icon">🚨</span>
+            <h1 id="text-logo">SOS Connect</h1>
+        </div>
+        <div class="network-status" id="network-status">
+            <span class="status-dot online"></span>
+            <span id="text-network-status">ออนไลน์</span>
+        </div>
+    </header>
+
+    <!-- ส่วนเนื้อหาหลัก -->
+    <main id="app-container">
+
+        <!-- หน้าที่ 1: หน้าแรก -->
+        <section id="view-home" class="app-view view-active">
+            <div class="sos-wrapper">
+                <button id="btn-sos-trigger" class="sos-button-main" aria-label="แจ้งเหตุฉุกเฉิน SOS">SOS</button>
+                <p id="text-sos-help" class="hint-text">กดปุ่มเพื่อแจ้งเหตุและขอความช่วยเหลือทันที</p>
+                
+                <div class="location-status">
+                    <span class="loc-icon">📍</span>
+                    <span id="text-live-location">กำลังค้นหาพิกัด...</span>
+                </div>
+
+                <div class="mini-medical-badge" id="mini-med-badge" style="display: none;">
+                    <div class="badge-item">
+                        <span class="badge-icon">🩸</span> <span id="badge-blood"></span>
+                    </div>
+                    <div class="badge-item">
+                        <span class="badge-icon">⚠️</span> <span id="badge-allergies"></span>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- หน้าที่ 2: ติดต่อ -->
+        <section id="view-contacts" class="app-view">
+            <h2 id="text-title-contacts">เบอร์โทรศัพท์ฉุกเฉิน</h2>
+            <div class="contact-section">
+                <h3 id="text-sub-hotline">สายด่วนฉุกเฉินทั่วไป</h3>
+                <div class="hotline-list">
+                    <div class="contact-card">
+                        <div><strong id="hl1-title">เหตุด่วนเหตุร้าย</strong><br><span class="phone-num">191</span></div>
+                        <a href="tel:191" class="call-btn" aria-label="โทร 191">📞</a>
+                    </div>
+                    <div class="contact-card">
+                        <div><strong id="hl2-title">เจ็บป่วยฉุกเฉิน (สพฉ.)</strong><br><span class="phone-num">1669</span></div>
+                        <a href="tel:1669" class="call-btn" aria-label="โทร 1669">📞</a>
+                    </div>
+                    <div class="contact-card">
+                        <div><strong id="hl3-title">ดับเพลิงและสัตว์มีพิษ</strong><br><span class="phone-num">199</span></div>
+                        <a href="tel:199" class="call-btn" aria-label="โทร 199">📞</a>
+                    </div>
+                    <div class="contact-card">
+                        <div><strong id="hl4-title">ตำรวจทางหลวง</strong><br><span class="phone-num">1193</span></div>
+                        <a href="tel:1193" class="call-btn" aria-label="โทร 1193">📞</a>
+                    </div>
+                    <div class="contact-card">
+                        <div><strong id="hl5-title">ตำรวจท่องเที่ยว</strong><br><span class="phone-num">1155</span></div>
+                        <a href="tel:1155" class="call-btn" aria-label="โทร 1155">📞</a>
+                    </div>
+                    <div class="contact-card">
+                        <div><strong id="hl6-title">ภัยพิบัติแห่งชาติ (ปภ.)</strong><br><span class="phone-num">1784</span></div>
+                        <a href="tel:1784" class="call-btn" aria-label="โทร 1784">📞</a>
+                    </div>
+                    <div class="contact-card">
+                        <div><strong id="hl7-title">ศูนย์ช่วยเหลือสังคม (พม.)</strong><br><span class="phone-num">1300</span></div>
+                        <a href="tel:1300" class="call-btn" aria-label="โทร 1300">📞</a>
+                    </div>
+                    <div class="contact-card">
+                        <div><strong id="hl8-title">ร่วมด้วยช่วยกัน (รถเสีย/อุบัติเหตุ)</strong><br><span class="phone-num">1677</span></div>
+                        <a href="tel:1677" class="call-btn" aria-label="โทร 1677">📞</a>
+                    </div>
+                </div>
+            </div>
+
+            <div class="contact-section">
+                <div class="section-header-flex">
+                    <h3 id="text-sub-custom">บุคคลสำคัญของคุณ</h3>
+                    <button id="btn-add-contact" class="small-add-btn">+ เพิ่ม</button>
+                </div>
+                <div id="custom-contacts-list" class="hotline-list">
+                    <!-- ข้อความ empty state -->
+                    <div id="empty-contacts-state" class="empty-state">
+                        <span class="empty-icon">👥</span>
+                        <p id="text-empty-contacts">ยังไม่มีผู้ติดต่อ กด "+ เพิ่ม" เพื่อเพิ่มบุคคลสำคัญ</p>
+                    </div>
+                </div>
+            </div>
+
+            <div id="modal-contact" class="modal-overlay">
+                <div class="modal-content">
+                    <h3 id="text-modal-title">เพิ่มผู้ติดต่อสำคัญ</h3>
+                    <input type="text" id="input-contact-name" placeholder="ชื่อผู้ติดต่อ" maxlength="100">
+                    <input type="text" id="input-contact-rel" placeholder="ความสัมพันธ์" maxlength="50">
+                    <input type="tel" id="input-contact-phone" placeholder="เบอร์โทรศัพท์" maxlength="15">
+                    <div class="modal-buttons">
+                        <button id="btn-modal-cancel" class="cancel-btn">ยกเลิก</button>
+                        <button id="btn-modal-save" class="save-btn">บันทึก</button>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- หน้าที่ 3: แผนที่ -->
+        <section id="view-map" class="app-view">
+            <h2 id="text-title-map">โรงพยาบาลใกล้เคียง</h2>
+            <p id="text-map-desc" class="section-desc">ระบบค้นหาพิกัดโรงพยาบาลโดยรอบและคำนวณระยะทาง</p>
+            <div class="map-wrapper">
+                <div id="map-element"></div>
+                <div id="map-loading" class="map-loading-overlay">
+                    <span class="map-loading-spinner"></span>
+                    <span id="text-map-loading">กำลังโหลดแผนที่...</span>
+                </div>
+            </div>
+            <div id="hospital-results" class="hospital-cards-container"></div>
+        </section>
+
+        <!-- หน้าที่ 4: ปฐมพยาบาล -->
+        <section id="view-firstaid" class="app-view">
+            <h2 id="text-title-firstaid">คู่มือปฐมพยาบาลฉุกเฉิน</h2>
+            <div class="firstaid-container">
+                <div class="fa-category">
+                    <h3 id="cat1-title" class="category-header">🫀 ภาวะวิกฤตทางหัวใจและทางเดินหายใจ</h3>
+                    <div class="firstaid-card">
+                        <h4 id="fa1-title">การทำ CPR เบื้องต้น</h4>
+                        <p id="fa1-desc">กดตรงกลางหน้าอกลึกประมาณ 2 นิ้ว ในอัตราความเร็ว 100-120 ครั้งต่อนาที จนกว่าทีมแพทย์จะมาถึง</p>
+                    </div>
+                    <!-- ✅ CPR Timer Tool -->
+                    <div class="cpr-timer-card" id="cpr-timer-card">
+                        <div class="cpr-timer-header">
+                            <span class="cpr-icon">🫐</span>
+                            <div>
+                                <h4 id="cpr-timer-title">เครื่องจับจังหวะ CPR</h4>
+                                <p class="cpr-timer-subtitle" id="cpr-timer-subtitle">บี๊ปตามจังหวะ 110 ครั้ง/นาที</p>
+                            </div>
+                        </div>
+                        <div class="cpr-timer-body">
+                            <div class="cpr-stats">
+                                <div class="cpr-stat">
+                                    <span class="cpr-stat-value" id="cpr-count">0</span>
+                                    <span class="cpr-stat-label" id="cpr-count-label">ครั้ง</span>
+                                </div>
+                                <div class="cpr-stat">
+                                    <span class="cpr-stat-value" id="cpr-elapsed">0:00</span>
+                                    <span class="cpr-stat-label" id="cpr-elapsed-label">เวลา</span>
+                                </div>
+                                <div class="cpr-stat">
+                                    <span class="cpr-stat-value" id="cpr-bpm">110</span>
+                                    <span class="cpr-stat-label">BPM</span>
+                                </div>
+                            </div>
+                            <div class="cpr-visual">
+                                <div class="cpr-pulse-ring" id="cpr-pulse-ring"></div>
+                            </div>
+                            <div class="cpr-controls">
+                                <button id="btn-cpr-start" class="cpr-start-btn">▶ เริ่มจับจังหวะ</button>
+                                <button id="btn-cpr-stop" class="cpr-stop-btn" style="display:none;">■ หยุด</button>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="firstaid-card">
+                        <h4 id="fa2-title">อาหารติดคอ / สำลัก</h4>
+                        <p id="fa2-desc">ยืนข้างหลังผู้ป่วย โอบเอวแล้วกำปั้นวางไว้เหนือสะดือเล็กน้อย กระทุ้งเข้าหาตัวและขึ้นข้างบนอย่างรวดเร็ว</p>
+                    </div>
+                </div>
+                <div class="fa-category">
+                    <h3 id="cat2-title" class="category-header">🩸 บาดแผลและอุบัติเหตุ</h3>
+                    <div class="firstaid-card">
+                        <h4 id="fa3-title">ห้ามเลือด (เลือดออกรุนแรง)</h4>
+                        <p id="fa3-desc">ใช้ผ้าสะอาดกดลงบนปากแผลให้แน่นที่สุด และยกอวัยวะส่วนนั้นให้สูงกว่าระดับหัวใจ</p>
+                    </div>
+                    <div class="firstaid-card">
+                        <h4 id="fa4-title">แผลไฟไหม้ / น้ำร้อนลวก</h4>
+                        <p id="fa4-desc">ล้างด้วยน้ำสะอาดอุณหภูมิห้อง 10-15 นาที ห้ามใช้น้ำแข็ง ยาสีฟัน หรือทาครีมใดๆ เด็ดขาด</p>
+                    </div>
+                </div>
+                <div class="fa-category">
+                    <h3 id="cat3-title" class="category-header">🧠 ภาวะฉุกเฉินทางร่างกาย</h3>
+                    <div class="firstaid-card">
+                        <h4 id="fa5-title">อาการชักเกร็ง</h4>
+                        <p id="fa5-desc">จับผู้ป่วยนอนตะแคงเพื่อป้องกันการสำลัก ห้ามงัดปาก หรือนำสิ่งของยัดใส่ปากผู้ป่วยเด็ดขาด</p>
+                    </div>
+                    <div class="firstaid-card">
+                        <h4 id="fa6-title">โรคลมแดด (Heatstroke)</h4>
+                        <p id="fa6-desc">พาเข้าที่ร่ม ถอดเสื้อผ้าให้คลายความร้อน เช็ดตัวด้วยน้ำเย็นจัด และรีบโทร 1669 ทันที</p>
+                    </div>
+                </div>
+                <div class="fa-category">
+                    <h3 id="cat4-title" class="category-header">🐍 สัตว์มีพิษกัดต่อย</h3>
+                    <div class="firstaid-card">
+                        <h4 id="fa7-title">ถูกงูกัด</h4>
+                        <p id="fa7-desc">ให้ผู้ป่วยเคลื่อนไหวน้อยที่สุด ดามอวัยวะที่ถูกกัดให้นิ่ง ห้ามกรีด ล้าง หรือดูดพิษเด็ดขาด</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- หน้าที่ 5: บัตรประจำตัวฉุกเฉิน (Emergency ID) -->
+        <section id="view-profile" class="app-view">
+            <h2 id="text-title-profile">บัตรประจำตัวฉุกเฉิน</h2>
+            
+            <!-- ✨ รูปแบบบัตร Medical ID Card -->
+            <div class="medical-id-card">
+                <div class="card-header">
+                    <span class="card-icon">🏥</span>
+                    <span>EMERGENCY MEDICAL ID</span>
+                </div>
+                <div class="card-body">
+                    <div class="card-row">
+                        <div class="card-col-left">
+                            <div class="card-label" id="lbl-card-name">ชื่อ-นามสกุล / Name</div>
+                            <div class="card-value name-text" id="card-name">-</div>
+                            <div class="card-label" id="lbl-card-age">อายุ / Age</div>
+                            <div class="card-value" id="card-age">-</div>
+                        </div>
+                        <div class="card-col-right blood-box">
+                            <div class="card-label" id="lbl-card-blood">กรุ๊ปเลือด</div>
+                            <div class="card-value blood-text" id="card-blood">-</div>
+                        </div>
+                    </div>
+                    <hr class="card-divider">
+                    <div class="card-row-full">
+                        <div class="card-label alert-label" id="lbl-card-allergies">⚠️ ประวัติแพ้ยา/อาหาร</div>
+                        <div class="card-value alert-text" id="card-allergies">-</div>
+                    </div>
+                    <div class="card-row-full">
+                        <div class="card-label" id="lbl-card-conditions">🩺 โรคประจำตัว</div>
+                        <div class="card-value" id="card-conditions">-</div>
+                    </div>
+                    <div class="card-row-full">
+                        <div class="card-label" id="lbl-card-meds">💊 ยาที่ใช้ประจำ</div>
+                        <div class="card-value" id="card-meds">-</div>
+                    </div>
+                    <div class="card-row-full">
+                        <div class="card-label" id="lbl-card-contact">📞 เบอร์ติดต่อตัวคุณเอง</div>
+                        <div class="card-value" id="card-phone">-</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ปุ่มเปิดปิดฟอร์มแก้ไขข้อมูลบัตร -->
+            <button id="btn-toggle-edit" class="toggle-edit-btn">✏️ แก้ไขข้อมูลบัตร</button>
+
+            <!-- ฟอร์มแก้ไขข้อมูลบัตร -->
+            <div id="edit-profile-section" style="display: none; margin-top: 24px;">
+                <form id="form-emergency-id" class="profile-form" novalidate>
+                    <div class="form-group-title" id="text-section-personal">ข้อมูลส่วนตัว</div>
+                    <div class="form-row">
+                        <input type="text" id="profile-name" placeholder="ชื่อ - นามสกุล" required maxlength="100">
+                        <input type="number" id="profile-age" placeholder="อายุ" required min="1" max="150">
+                    </div>
+                    <input type="tel" id="profile-phone" placeholder="เบอร์โทรศัพท์ของคุณ" required maxlength="15">
+                    <textarea id="profile-address" placeholder="ที่อยู่ปัจจุบัน" maxlength="300"></textarea>
+
+                    <div class="form-group-title" id="text-section-medical">ประวัติการแพทย์และความปลอดภัย</div>
+                    <div class="form-row">
+                        <select id="profile-blood" required>
+                            <option value="" disabled selected id="ph-blood">กรุ๊ปเลือด</option>
+                            <option value="A">A</option>
+                            <option value="B">B</option>
+                            <option value="O">O</option>
+                            <option value="AB">AB</option>
+                        </select>
+                        <input type="text" id="profile-conditions" placeholder="โรคประจำตัว / ภาวะสุขภาพ" maxlength="200">
+                    </div>
+                    <input type="text" id="profile-allergies" placeholder="ประวัติแพ้ยา / อาหาร (สำคัญมาก)" maxlength="200">
+                    <input type="text" id="profile-meds" placeholder="ยาที่ทานประจำ" maxlength="200">
+
+                    <button type="submit" id="btn-save-profile" class="form-submit-btn">บันทึกข้อมูลยามฉุกเฉิน</button>
+                </form>
+            </div>
+        </section>
+
+        <!-- หน้าที่ 6: ตั้งค่า (Settings) -->
+        <section id="view-settings" class="app-view">
+            <h2 id="text-title-settings">ตั้งค่า</h2>
+            <div class="settings-card">
+                <h3 id="text-sub-system">ระบบแอปพลิเคชัน</h3>
+                <div class="setting-item">
+                    <span id="text-lang-label">ภาษา / Language</span>
+                    <div class="toggle-group">
+                        <button id="btn-lang-th" class="toggle-btn active">TH</button>
+                        <button id="btn-lang-en" class="toggle-btn">EN</button>
+                    </div>
+                </div>
+                <div class="setting-item">
+                    <span id="text-theme-label">โหมดกลางคืน</span>
+                    <button id="btn-theme-toggle" class="toggle-switch">ปิด</button>
+                </div>
+                <div class="setting-item">
+                    <span id="text-font-label">ขนาดตัวอักษร</span>
+                    <div class="font-size-control">
+                        <button id="btn-font-decrease" class="font-ctrl-btn" aria-label="ลดขนาด">−</button>
+                        <span id="font-size-display" class="font-size-indicator">100%</span>
+                        <button id="btn-font-increase" class="font-ctrl-btn" aria-label="เพิ่มขนาด">+</button>
+                    </div>
+                </div>
+                <div class="setting-item">
+                    <span id="text-font-reset-label">รีเซ็ตขนาดตัวอักษร</span>
+                    <button id="btn-font-reset" class="toggle-btn">↺ รีเซ็ต</button>
+                </div>
+            </div>
+
+            <div class="settings-card">
+                <h3 id="text-sub-about">เกี่ยวกับแอป</h3>
+                <div class="about-info">
+                    <p class="about-name">SOS Connect</p>
+                    <p class="about-version" id="text-about-version">เวอร์ชัน 1.0</p>
+                    <p class="about-desc" id="text-about-desc">แอปแจ้งเหตุฉุกเฉิน พร้อมบัตรประจำตัวทางการแพทย์<br>และคู่มือปฐมพยาบาลเบื้องต้น</p>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- แถบเมนูด้านล่าง -->
+    <nav class="mobile-nav-bar" aria-label="เมนูหลัก">
+        <button class="nav-button active-nav" data-view="view-home">
+            <span class="nav-icon">🏠</span>
+            <span class="nav-text" id="nav-home">หน้าแรก</span>
+        </button>
+        <button class="nav-button" data-view="view-contacts">
+            <span class="nav-icon">📞</span>
+            <span class="nav-text" id="nav-call">ติดต่อ</span>
+        </button>
+        <button class="nav-button" data-view="view-map" id="nav-map-trigger">
+            <span class="nav-icon">🏥</span>
+            <span class="nav-text" id="nav-map">โรงพยาบาล</span>
+        </button>
+        <button class="nav-button" data-view="view-firstaid">
+            <span class="nav-icon">🩹</span>
+            <span class="nav-text" id="nav-aid">ปฐมพยาบาล</span>
+        </button>
+        <button class="nav-button" data-view="view-profile">
+            <span class="nav-icon">🪪</span>
+            <span class="nav-text" id="nav-id">บัตรของฉัน</span>
+        </button>
+        <button class="nav-button" data-view="view-settings">
+            <span class="nav-icon">⚙️</span>
+            <span class="nav-text" id="nav-settings">ตั้งค่า</span>
+        </button>
+    </nav>
+
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script src="js/app.js"></script>
+</body>
+</html>
